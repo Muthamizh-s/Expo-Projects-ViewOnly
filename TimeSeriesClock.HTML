@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Series Clock</title>
+    <style>
+        body {
+            width: 99vw;
+            height: 97vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(to bottom right, #0f0f0f, #1a1a1a);
+            transition: all .4s;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 300;
+        }
+
+        .clock {
+            position: relative;
+            display: flex;
+            flex-flow: column wrap;
+            width: 770px;
+            height: 280px;
+        }
+
+        .block {
+            width: calc(100% / 12);
+            height: 20%;
+            color: #2b2b2b;
+            transition: .4s;
+        }
+
+        .block:not(:nth-child(n + 16)):nth-child(n + 11),
+        .block:not(:nth-child(n + 46)):nth-child(n + 41) {
+            margin-right: 20px;
+        }
+
+        .block:not(:nth-child(n + 31)):nth-child(n + 26) {
+            margin-right: 40px;
+        }
+
+        .block:before {
+            content: attr(data-num);
+            position: relative;
+            display: block;
+            font-size: 32px;
+            width: 100%;
+            height: 100%;
+            line-height: 56px;
+            text-align: center;
+        }
+
+        .block:nth-child(-n + 10):before {
+            content: '0' attr(data-num);
+        }
+
+        .block.active:before {
+            color: rgb(0, 255, 64);
+            font-weight: 500;
+        }
+
+        .block.second:before {
+            color: #FF8300;
+        }
+
+        .divider {
+            position: absolute;
+            width: 4px;
+            background-color: whitesmoke;
+            height: 60%;
+            top: 20%;
+            left: calc(50% + 50px);
+        }
+
+        body.light-theme {
+            background: #f0f0f0;
+        }
+
+        body.light-theme .block {
+            outline: 1px solid #e8e8e8;
+            color: #808080;
+        }
+
+        body.light-theme .block.active:before {
+            color: #333;
+        }
+
+        body.light-theme .block.second {
+            background: #e8e8e8;
+        }
+
+        body.light-theme .block.second:before {
+            color: #333;
+        }
+
+        body.light-theme .divider {
+            background: #333;
+        }
+
+        .switch-theme {
+            position: absolute;
+            bottom: 60px;
+            right: 60px;
+            color: grey;
+            font-size: 16px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+            margin-left: 30px;
+        }
+
+        .switch input {
+            display: none;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: all .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: '';
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #333;
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+    </style>
+</head>
+<body>
+    <div class="clock" id="clock"></div>
+    <div class="divider"></div>
+    <div class="switch-theme">
+        <p>Change theme</p>
+        <label class="switch">
+            <input type="checkbox" onchange="changeTheme(event)">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <script>
+            const numbers = [
+	[1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1], // 0
+	[1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1], // 1
+	[1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1], // 2
+	[1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1], // 3
+	[1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1], // 4
+	[1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1], // 5
+	[1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1], // 6
+	[1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0], // 7
+	[1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1], // 8
+	[1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1]  // 9
+];
+
+// Generate blocks dynamically
+const clock = document.getElementById('clock');
+for (let i = 0; i < 60; i++) {
+    const block = document.createElement('div');
+    block.className = 'block';
+    block.setAttribute('data-num', i);
+    clock.appendChild(block);
+}
+
+const blocks = [];
+const digits = Array.from(document.querySelectorAll('.block'));
+
+for (let i = 0; i < 4; i++) {
+	blocks.push(digits.slice( i * 15, i * 15 + 15 ));
+}
+
+const setNum = (block, num) => {
+	let n = numbers[num];
+	for (let i = 0; i < block.length; i++) {
+		 block[i].classList[ n[i] === 1 ?  'add' : 'remove']('active');
+	}
+};
+
+const time = {
+	s: '',
+	m: '',
+	h: '',
+	p: null
+};
+
+// time loop
+const animator = () => {
+	let d = new Date(),
+		 h = d.getHours().toString(),
+		 m = d.getMinutes().toString(),
+		 s = d.getSeconds().toString();
+	
+	s = s.length === 1 ? '0' + s : s;
+	m = m.length === 1 ? '0' + m : m;
+	h = h.length === 1 ? '0' + h : h;
+	
+	if (s !== time.s) {
+		for (let i = 0; i < digits.length; i++) {
+			let d = digits[i];
+			if (i === +s) {
+				d.classList.add('second');
+				if (time.p !== null)
+					digits[time.p].classList.remove('second');
+				time.p = i;
+				time.s = s;
+			}
+		}
+	}
+	
+	if (m !== time.m) {
+		setNum(blocks[2], m[0]);
+		setNum(blocks[3], m[1]);
+		time.m = m;
+	}
+	
+	if (h !== time.h) {
+		setNum(blocks[0], h[0]);
+		setNum(blocks[1], h[1]);
+		time.h = h;
+	}
+ 	window.requestAnimationFrame(animator)
+}
+
+// init
+window.requestAnimationFrame(animator)
+
+// toggle button
+
+const body = document.querySelector('body');
+changeTheme = ev => {
+	body.classList.toggle('light-theme');
+};
+        </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Brain</title>
+    <style>
+        *{
+	padding: 0;
+	margin: 0;
+}
+
+#canvas{
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        class Galaxy{	
+	constructor(){
+		var c = document.getElementById('canvas');
+		var ctx = c.getContext('2d');
+		
+		c.width = window.innerWidth * 2;
+		c.height = window.innerHeight * 2;
+		
+		this.c = c;
+		this.ctx = ctx;
+		
+		this.tick = 0;
+		
+		this.createStars();
+		
+		this.drawBg();
+		
+		for(var i = 0; i < 500; i++){
+			this.draw(false);
+		}
+		this.draw(true);
+	}
+	
+	draw(drawAgain){
+		this.tick += 1;
+		this.drawStars();
+		
+		if(drawAgain){
+			window.requestAnimationFrame(()=>{this.draw(true);});
+		}
+	}
+	
+	drawBg(){
+		this.ctx.rect(0, 0, this.c.width, this.c.height);
+		this.ctx.fillStyle = 'black';
+		this.ctx.fill();
+	}
+	
+	createStars(){
+		this.stars = [];
+		
+		for(var i = 0; i < 500; i ++){			
+			this.stars.push({
+				x: this.c.width * Math.random(),
+				y: this.c.height * Math.random(),
+				r: Math.random(),
+				vX: (Math.random() > .5) ? Math.random() : -Math.random(),
+				vY: (Math.random() > .5) ? Math.random() : -Math.random(),
+				vC: Math.max(parseInt(Math.random() * 10), 1)
+			});
+			
+			console.log(this.stars[i].vC);
+		}
+	}
+	
+	drawStars(){
+		for(var i = 0; i < this.stars.length; i++){
+			var star = this.stars[i];
+			
+			this.ctx.beginPath();
+			this.ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+			this.ctx.fillStyle = 'white';
+			this.ctx.fill();
+			this.ctx.closePath();
+			
+			this.moveStar(i);
+		}
+	}
+	
+	moveStar(i){
+		var star = this.stars[i];
+				
+		if(this.tick % 6 == 1){
+			star.vX = (Math.random() > .5) ? Math.random() : -Math.random();
+			star.vY = (Math.random() > .5) ? Math.random() : -Math.random();
+		}
+				
+		if(star.x > this.c.width){
+			star.x = -1;
+		} else {
+			star.x += star.vX * 2;
+		}
+		
+		if(star.y > this.c.height){
+			star.y = -1;
+		} else {
+			star.y += star.vY * 2;
+		}
+	}
+	
+}
+
+new Galaxy();
+    </script>
+</body>
+</html>
